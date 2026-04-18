@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StyleVault - AI-Powered Virtual Personal Stylist</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'cyber-black': '#0A0A0A',
+                        'cyber-gray': '#1A1A1A',
+                        'electric-blue': '#00D4FF',
+                        'soft-violet': '#B794F6',
+                        'neon-green': '#00FF88',
+                        'cyber-purple': '#9333EA',
+                    },
+                    backgroundImage: {
+                        'glass': 'rgba(255, 255, 255, 0.05)',
+                        'glass-border': 'rgba(255, 255, 255, 0.1)',
+                    },
+                    animation: {
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        glow: {
+                            '0%': { boxShadow: '0 0 20px rgba(0, 212, 255, 0.5)' },
+                            '100%': { boxShadow: '0 0 30px rgba(183, 148, 246, 0.8)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass-morphism {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .neon-text {
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.8);
+        }
+        
+        .hover-glow:hover {
+            box-shadow: 0 0 25px rgba(183, 148, 246, 0.6);
+            transform: translateY(-2px);
+            transition: all 0.3s ease;
+        }
+        
+        .wardrobe-item {
+            transition: all 0.3s ease;
+        }
+        
+        .wardrobe-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+        }
+        
+        .compatibility-score {
+            background: linear-gradient(90deg, #00FF88 0%, #00D4FF 50%, #B794F6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .sortable-ghost {
+            opacity: 0.4;
+        }
+        
+        .sortable-drag {
+            opacity: 0.9;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0A0A0A 0%, #1A1A1A 100%);
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body class="cyber-black text-white">
+    <!-- Navigation Sidebar -->
+    <div id="sidebar" class="fixed left-0 top-0 h-full w-64 glass-morphism border-r border-glass-border transform transition-transform duration-300 z-50">
+        <div class="p-6">
+            <div class="flex items-center space-x-3 mb-8">
+                <i data-lucide="sparkles" class="w-8 h-8 text-electric-blue animate-glow"></i>
+                <h1 class="text-2xl font-bold neon-text">StyleVault</h1>
+            </div>
+            
+            <nav class="space-y-2">
+                <button onclick="showView('dashboard')" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-glass transition-colors flex items-center space-x-3">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="showView('wardrobe')" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-glass transition-colors flex items-center space-x-3">
+                    <i data-lucide="shirt" class="w-5 h-5"></i>
+                    <span>Virtual Closet</span>
+                </button>
+                <button onclick="showView('outfit-creator')" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-glass transition-colors flex items-center space-x-3">
+                    <i data-lucide="palette" class="w-5 h-5"></i>
+                    <span>Outfit Creator</span>
+                </button>
+                <button onclick="showView('recommendations')" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-glass transition-colors flex items-center space-x-3">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    <span>AI Recommendations</span>
+                </button>
+                <button onclick="showView('stylist-portal')" id="stylistPortalBtn" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-glass transition-colors flex items-center space-x-3 hidden">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                    <span>Stylist Portal</span>
+                </button>
+            </nav>
+            
+            <div class="absolute bottom-6 left-6 right-6">
+                <div class="glass-morphism rounded-lg p-4">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-r from-electric-blue to-soft-violet flex items-center justify-center">
+                            <i data-lucide="user" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium" id="userName">Guest</p>
+                            <p class="text-xs text-gray-400" id="userRole">Client</p>
+                        </div>
+                    </div>
+                    <button onclick="logout()" class="mt-3 w-full px-3 py-2 bg-red-500/20 hover:bg-red-500/30 border border-red-500/50 rounded-lg text-sm transition-colors">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Mobile Menu Toggle -->
+    <button onclick="toggleSidebar()" class="fixed top-4 left-4 z-50 lg:hidden p-2 glass-morphism rounded-lg">
+        <i data-lucide="menu" class="w-6 h-6"></i>
+    </button>
+    
+    <!-- Main Content -->
+    <div class="lg:ml-64 min-h-screen">
+        <!-- Header -->
+        <header class="glass-morphism border-b border-glass-border p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-3xl font-bold neon-text" id="pageTitle">Dashboard</h2>
+                    <p class="text-gray-400 mt-1" id="pageSubtitle">Welcome to your AI-powered styling experience</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="text-right">
+                        <p class="text-sm text-gray-400">Compatibility Score</p>
+                        <p class="text-2xl font-bold compatibility-score" id="avgCompatibility">85%</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <!-- Main Content Area -->
+        <main class="p-6">
+            <!-- Login View -->
+            <div id="loginView" class="max-w-md mx-auto">
+                <div class="glass-morphism rounded-2xl p-8 border border-glass-border">
+                    <div class="text-center mb-8">
+                        <i data-lucide="sparkles" class="w-16 h-16 text-electric-blue mx-auto mb-4 animate-glow"></i>
+                        <h1 class="text-3xl font-bold neon-text mb-2">StyleVault</h1>
+                        <p class="text-gray-400">AI-Powered Virtual Personal Stylist</p>
+                    </div>
+                    
+                    <form onsubmit="login(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Email</label>
+                            <input type="email" id="loginEmail" required class="w-full px-4 py-3 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none transition-colors" placeholder="your@email.com">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Password</label>
+                            <input type="password" id="loginPassword" required class="w-full px-4 py-3 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none transition-colors" placeholder="Enter password">
+                        </div>
+                        <button type="submit" class="w-full py-3 bg-gradient-to-r from-electric-blue to-soft-violet rounded-lg font-semibold hover-glow transition-all">
+                            Login
+                        </button>
+                    </form>
+                    
+                    <div class="mt-6 text-center">
+                        <p class="text-sm text-gray-400">Don't have an account?</p>
+                        <button onclick="showRegisterForm()" class="text-electric-blue hover:text-soft-violet transition-colors">Register here</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Register View -->
+            <div id="registerView" class="max-w-md mx-auto hidden">
+                <div class="glass-morphism rounded-2xl p-8 border border-glass-border">
+                    <h2 class="text-2xl font-bold mb-6 text-center neon-text">Create Account</h2>
+                    
+                    <form onsubmit="register(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Full Name</label>
+                            <input type="text" id="registerName" required class="w-full px-4 py-3 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none transition-colors" placeholder="John Doe">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Username</label>
+                            <input type="text" id="registerUsername" required class="w-full px-4 py-3 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none transition-colors" placeholder="johndoe">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Email</label>
+                            <input type="email" id="registerEmail" required class="w-full px-4 py-3 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none transition-colors" placeholder="your@email.com">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Role</label>
+                            <select id="registerRole" class="w-full px-4 py-3 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none transition-colors">
+                                <option value="client">Client</option>
+                                <option value="stylist">Stylist</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Password</label>
+                            <input type="password" id="registerPassword" required class="w-full px-4 py-3 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none transition-colors" placeholder="Min 8 characters">
+                        </div>
+                        <button type="submit" class="w-full py-3 bg-gradient-to-r from-electric-blue to-soft-violet rounded-lg font-semibold hover-glow transition-all">
+                            Register
+                        </button>
+                    </form>
+                    
+                    <div class="mt-6 text-center">
+                        <p class="text-sm text-gray-400">Already have an account?</p>
+                        <button onclick="showLoginForm()" class="text-electric-blue hover:text-soft-violet transition-colors">Login here</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Dashboard View -->
+            <div id="dashboardView" class="hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="glass-morphism rounded-xl p-6 border border-glass-border hover-glow">
+                        <div class="flex items-center justify-between mb-4">
+                            <i data-lucide="shirt" class="w-8 h-8 text-electric-blue"></i>
+                            <span class="text-2xl font-bold" id="totalItems">0</span>
+                        </div>
+                        <p class="text-gray-400">Total Items</p>
+                    </div>
+                    <div class="glass-morphism rounded-xl p-6 border border-glass-border hover-glow">
+                        <div class="flex items-center justify-between mb-4">
+                            <i data-lucide="palette" class="w-8 h-8 text-soft-violet"></i>
+                            <span class="text-2xl font-bold" id="totalOutfits">0</span>
+                        </div>
+                        <p class="text-gray-400">Created Outfits</p>
+                    </div>
+                    <div class="glass-morphism rounded-xl p-6 border border-glass-border hover-glow">
+                        <div class="flex items-center justify-between mb-4">
+                            <i data-lucide="sparkles" class="w-8 h-8 text-neon-green"></i>
+                            <span class="text-2xl font-bold" id="aiRecommendations">0</span>
+                        </div>
+                        <p class="text-gray-400">AI Recommendations</p>
+                    </div>
+                    <div class="glass-morphism rounded-xl p-6 border border-glass-border hover-glow">
+                        <div class="flex items-center justify-between mb-4">
+                            <i data-lucide="trending-up" class="w-8 h-8 text-cyber-purple"></i>
+                            <span class="text-2xl font-bold" id="styleScore">85%</span>
+                        </div>
+                        <p class="text-gray-400">Style Score</p>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass-morphism rounded-xl p-6 border border-glass-border">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <i data-lucide="trending-up" class="w-5 h-5 mr-2 text-electric-blue"></i>
+                            Recent Activity
+                        </h3>
+                        <div id="recentActivity" class="space-y-3">
+                            <!-- Activity items will be populated here -->
+                        </div>
+                    </div>
+                    
+                    <div class="glass-morphism rounded-xl p-6 border border-glass-border">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <i data-lucide="zap" class="w-5 h-5 mr-2 text-soft-violet"></i>
+                            Quick Actions
+                        </h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="showView('wardrobe')" class="p-4 bg-glass rounded-lg hover:bg-glass-border transition-colors text-center">
+                                <i data-lucide="plus-circle" class="w-6 h-6 mx-auto mb-2 text-electric-blue"></i>
+                                <p class="text-sm">Add Item</p>
+                            </button>
+                            <button onclick="showView('outfit-creator')" class="p-4 bg-glass rounded-lg hover:bg-glass-border transition-colors text-center">
+                                <i data-lucide="layers" class="w-6 h-6 mx-auto mb-2 text-soft-violet"></i>
+                                <p class="text-sm">Create Outfit</p>
+                            </button>
+                            <button onclick="showView('recommendations')" class="p-4 bg-glass rounded-lg hover:bg-glass-border transition-colors text-center">
+                                <i data-lucide="sparkles" class="w-6 h-6 mx-auto mb-2 text-neon-green"></i>
+                                <p class="text-sm">Get Ideas</p>
+                            </button>
+                            <button onclick="showView('stylist-portal')" class="p-4 bg-glass rounded-lg hover:bg-glass-border transition-colors text-center" id="quickStylistPortal">
+                                <i data-lucide="users" class="w-6 h-6 mx-auto mb-2 text-cyber-purple"></i>
+                                <p class="text-sm">Clients</p>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Wardrobe View -->
+            <div id="wardrobeView" class="hidden">
+                <div class="mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div class="flex flex-wrap gap-3">
+                        <select id="categoryFilter" onchange="filterWardrobe()" class="px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                            <option value="">All Categories</option>
+                            <option value="top">Tops</option>
+                            <option value="bottom">Bottoms</option>
+                            <option value="dress">Dresses</option>
+                            <option value="outerwear">Outerwear</option>
+                            <option value="shoes">Shoes</option>
+                            <option value="accessory">Accessories</option>
+                        </select>
+                        <select id="occasionFilter" onchange="filterWardrobe()" class="px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                            <option value="">All Occasions</option>
+                            <option value="casual">Casual</option>
+                            <option value="business">Business</option>
+                            <option value="formal">Formal</option>
+                            <option value="sports">Sports</option>
+                            <option value="party">Party</option>
+                            <option value="date">Date</option>
+                        </select>
+                        <select id="colorFilter" onchange="filterWardrobe()" class="px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                            <option value="">All Colors</option>
+                            <option value="neutral">Neutral</option>
+                            <option value="warm">Warm</option>
+                            <option value="cool">Cool</option>
+                            <option value="monochrome">Monochrome</option>
+                            <option value="vibrant">Vibrant</option>
+                        </select>
+                    </div>
+                    <button onclick="showAddItemModal()" class="px-6 py-2 bg-gradient-to-r from-electric-blue to-soft-violet rounded-lg font-semibold hover-glow transition-all">
+                        <i data-lucide="plus" class="w-4 h-4 inline mr-2"></i>
+                        Add Item
+                    </button>
+                </div>
+                
+                <div id="wardrobeGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                    <!-- Wardrobe items will be populated here -->
+                </div>
+            </div>
+            
+            <!-- Outfit Creator View -->
+            <div id="outfitCreatorView" class="hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <i data-lucide="shirt" class="w-5 h-5 mr-2 text-electric-blue"></i>
+                            Available Items
+                        </h3>
+                        <div id="availableItems" class="grid grid-cols-2 md:grid-cols-3 gap-4 max-h-96 overflow-y-auto">
+                            <!-- Available items will be populated here -->
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <i data-lucide="palette" class="w-5 h-5 mr-2 text-soft-violet"></i>
+                            Outfit Canvas
+                        </h3>
+                        <div class="glass-morphism rounded-xl p-6 border border-glass-border min-h-96">
+                            <div id="outfitCanvas" class="grid grid-cols-2 gap-4 min-h-80">
+                                <!-- Outfit items will be dragged here -->
+                            </div>
+                            <div class="mt-6 space-y-4">
+                                <input type="text" id="outfitName" placeholder="Outfit Name" class="w-full px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                                <textarea id="outfitDescription" placeholder="Outfit Description" rows="3" class="w-full px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none"></textarea>
+                                <select id="outfitOccasion" class="w-full px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                                    <option value="">Select Occasion</option>
+                                    <option value="casual">Casual</option>
+                                    <option value="business">Business</option>
+                                    <option value="formal">Formal</option>
+                                    <option value="sports">Sports</option>
+                                    <option value="party">Party</option>
+                                    <option value="date">Date</option>
+                                </select>
+                                <button onclick="saveOutfit()" class="w-full py-3 bg-gradient-to-r from-electric-blue to-soft-violet rounded-lg font-semibold hover-glow transition-all">
+                                    Save Outfit
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recommendations View -->
+            <div id="recommendationsView" class="hidden">
+                <div class="glass-morphism rounded-xl p-6 border border-glass-border mb-6">
+                    <h3 class="text-xl font-semibold mb-4">Get AI Recommendations</h3>
+                    <div class="flex flex-col lg:flex-row gap-4">
+                        <select id="baseItemSelect" class="flex-1 px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                            <option value="">Select a base item</option>
+                        </select>
+                        <button onclick="getRecommendations()" class="px-6 py-2 bg-gradient-to-r from-electric-blue to-soft-violet rounded-lg font-semibold hover-glow transition-all">
+                            <i data-lucide="sparkles" class="w-4 h-4 inline mr-2"></i>
+                            Get Recommendations
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="recommendationsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Recommendations will be populated here -->
+                </div>
+            </div>
+            
+            <!-- Stylist Portal View -->
+            <div id="stylistPortalView" class="hidden">
+                <div class="mb-6">
+                    <button onclick="showAssignClientModal()" class="px-6 py-2 bg-gradient-to-r from-electric-blue to-soft-violet rounded-lg font-semibold hover-glow transition-all">
+                        <i data-lucide="user-plus" class="w-4 h-4 inline mr-2"></i>
+                        Assign Client
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="clientsGrid">
+                    <!-- Client cards will be populated here -->
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Add Item Modal -->
+    <div id="addItemModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-morphism rounded-2xl p-8 border border-glass-border max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <h3 class="text-xl font-semibold mb-6">Add New Item</h3>
+            <form onsubmit="addWardrobeItem(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Item Name</label>
+                    <input type="text" id="itemName" required class="w-full px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Category</label>
+                    <select id="itemCategory" required class="w-full px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                        <option value="">Select Category</option>
+                        <option value="top">Top</option>
+                        <option value="bottom">Bottom</option>
+                        <option value="dress">Dress</option>
+                        <option value="outerwear">Outerwear</option>
+                        <option value="shoes">Shoes</option>
+                        <option value="accessory">Accessory</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Brand</label>
+                    <input type="text" id="itemBrand" class="w-full px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Color</label>
+                    <input type="text" id="itemColor" required class="w-full px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Fabric</label>
+                    <select id="itemFabric" required class="w-full px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                        <option value="">Select Fabric</option>
+                        <option value="cotton">Cotton</option>
+                        <option value="wool">Wool</option>
+                        <option value="silk">Silk</option>
+                        <option value="denim">Denim</option>
+                        <option value="leather">Leather</option>
+                        <option value="synthetic">Synthetic</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Size</label>
+                    <input type="text" id="itemSize" class="w-full px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Color Palette</label>
+                    <select id="itemColorPalette" required class="w-full px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                        <option value="">Select Palette</option>
+                        <option value="neutral">Neutral</option>
+                        <option value="warm">Warm</option>
+                        <option value="cool">Cool</option>
+                        <option value="monochrome">Monochrome</option>
+                        <option value="vibrant">Vibrant</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Occasions</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center">
+                            <input type="checkbox" value="casual" class="occasion-checkbox mr-2">
+                            <span>Casual</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" value="business" class="occasion-checkbox mr-2">
+                            <span>Business</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" value="formal" class="occasion-checkbox mr-2">
+                            <span>Formal</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" value="sports" class="occasion-checkbox mr-2">
+                            <span>Sports</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" value="party" class="occasion-checkbox mr-2">
+                            <span>Party</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" value="date" class="occasion-checkbox mr-2">
+                            <span>Date</span>
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Tags (comma separated)</label>
+                    <input type="text" id="itemTags" placeholder="e.g., summer, comfortable, trendy" class="w-full px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                </div>
+                <div class="flex space-x-3">
+                    <button type="submit" class="flex-1 py-2 bg-gradient-to-r from-electric-blue to-soft-violet rounded-lg font-semibold hover-glow transition-all">
+                        Add Item
+                    </button>
+                    <button type="button" onclick="closeAddItemModal()" class="flex-1 py-2 bg-gray-600 hover:bg-gray-700 rounded-lg font-semibold transition-colors">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Assign Client Modal -->
+    <div id="assignClientModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-morphism rounded-2xl p-8 border border-glass-border max-w-md w-full">
+            <h3 class="text-xl font-semibold mb-6">Assign Client</h3>
+            <form onsubmit="assignClient(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Client Email</label>
+                    <input type="email" id="clientEmail" required class="w-full px-4 py-2 bg-cyber-gray border border-glass-border rounded-lg focus:border-electric-blue focus:outline-none">
+                </div>
+                <div class="flex space-x-3">
+                    <button type="submit" class="flex-1 py-2 bg-gradient-to-r from-electric-blue to-soft-violet rounded-lg font-semibold hover-glow transition-all">
+                        Assign
+                    </button>
+                    <button type="button" onclick="closeAssignClientModal()" class="flex-1 py-2 bg-gray-600 hover:bg-gray-700 rounded-lg font-semibold transition-colors">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script src="assets/js/app.js"></script>
+</body>
+</html>
